@@ -21,6 +21,7 @@ class NotificationCategory(StrEnum):
     DYNAMIC_SAMPLING = "dynamic-sampling"
     REPOSITORY = "repository"
     SEER = "seer"
+    ISSUE_ALERT = "issue-alert"
 
     def get_sources(self) -> list[NotificationSource]:
         return NOTIFICATION_SOURCE_MAP[self]
@@ -49,6 +50,9 @@ class NotificationSource(StrEnum):
     # REPOSITORY
     UNABLE_TO_DELETE_REPOSITORY = "unable-to-delete-repository"
 
+    # ISSUE_ALERT
+    ISSUE_ALERT = "issue-alert"
+
     # SEER
     SEER_AUTOFIX_ERROR = "seer-autofix-error"
     SEER_AUTOFIX_UPDATE = "seer-autofix-update"
@@ -75,6 +79,9 @@ NOTIFICATION_SOURCE_MAP: dict[NotificationCategory, list[NotificationSource]] = 
     ],
     NotificationCategory.REPOSITORY: [
         NotificationSource.UNABLE_TO_DELETE_REPOSITORY,
+    ],
+    NotificationCategory.ISSUE_ALERT: [
+        NotificationSource.ISSUE_ALERT,
     ],
     NotificationCategory.SEER: [
         NotificationSource.SEER_AUTOFIX_TRIGGER,
