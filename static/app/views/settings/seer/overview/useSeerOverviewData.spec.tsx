@@ -7,8 +7,7 @@ import type {
   OrganizationIntegration,
   RepositoryWithSettings,
 } from 'sentry/types/integrations';
-
-import useSeerOverviewData from 'getsentry/views/seerAutomation/components/overview/useSeerOverviewData';
+import {useSeerOverviewData} from 'sentry/views/settings/seer/overview/useSeerOverviewData';
 
 function RepoWithSettingsFixture(
   params: Partial<RepositoryWithSettings> = {}

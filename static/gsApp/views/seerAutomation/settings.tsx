@@ -11,8 +11,9 @@ import {DEFAULT_CODE_REVIEW_TRIGGERS} from 'sentry/types/integrations';
 import type {Organization} from 'sentry/types/organization';
 import {useOrganization} from 'sentry/utils/useOrganization';
 import {SettingsPageHeader} from 'sentry/views/settings/components/settingsPageHeader';
+import {SeerOverview} from 'sentry/views/settings/seer/overview/seerOverview';
+import {useSeerOverviewData} from 'sentry/views/settings/seer/overview/useSeerOverviewData';
 
-import {SeerOverview} from 'getsentry/views/seerAutomation/components/overview/seerOverview';
 import {SeerSettingsPageContent} from 'getsentry/views/seerAutomation/components/seerSettingsPageContent';
 import {SeerSettingsPageWrapper} from 'getsentry/views/seerAutomation/components/seerSettingsPageWrapper';
 import {useCanWriteSettings} from 'getsentry/views/seerAutomation/components/useCanWriteSettings';
@@ -20,6 +21,7 @@ import {useCanWriteSettings} from 'getsentry/views/seerAutomation/components/use
 export function SeerAutomationSettings() {
   const organization = useOrganization();
   const canWrite = useCanWriteSettings();
+  const {stats, isLoading} = useSeerOverviewData();
 
   return (
     <SeerSettingsPageWrapper>
@@ -42,7 +44,7 @@ export function SeerAutomationSettings() {
         )}
       />
       <SeerSettingsPageContent>
-        <SeerOverview />
+        <SeerOverview stats={stats} isLoading={isLoading} />
         <Form
           saveOnBlur
           apiMethod="PUT"

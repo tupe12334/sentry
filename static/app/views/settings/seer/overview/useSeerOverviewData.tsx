@@ -49,12 +49,28 @@ export function useSeerOverviewData() {
     }
   }, [hasNextPage, fetchNextPage, isReposError, isFetchingNextPage]);
 
-  const {data: autofixSettings, isFetching: isFetchingAutofix} = useInfiniteQuery({
+  const {
+    data: autofixSettings,
+    hasNextPage: autofixHasNextPage,
+    isError: isAutofixError,
+    isFetching: isFetchingAutofix,
+    isFetchingNextPage: isFetchingAutofixNextPage,
+    fetchNextPage: fetchAutofixNextPage,
+  } = useInfiniteQuery({
     ...bulkAutofixAutomationSettingsInfiniteOptions({organization}),
     select: ({pages}) => pages.flatMap(page => page.json),
   });
 
-  // const autofixSettings = useMemo(() => autofixPages.flat(), [autofixPages]);
+  useEffect(() => {
+    if (!isAutofixError && !isFetchingAutofixNextPage && autofixHasNextPage) {
+      fetchAutofixNextPage();
+    }
+  }, [
+    autofixHasNextPage,
+    fetchAutofixNextPage,
+    isAutofixError,
+    isFetchingAutofixNextPage,
+  ]);
 
   const stats = useMemo(() => {
     const allRepos = allRepositories ?? [];
@@ -62,15 +78,22 @@ export function useSeerOverviewData() {
     const scmIntegrations = integrations.filter(i =>
       i.provider.features.includes('commits')
     );
+    const seerIntegrations = scmIntegrations.filter(i =>
+      isSupportedAutofixProvider({id: i.provider.key, name: i.provider.name})
+    );
 
     return {
       integrationCount: scmIntegrations.length,
+      seerIntegrationCount: seerIntegrations.length,
       totalRepoCount: allRepos.length,
       seerRepoCount: seerRepos.length,
       reposWithSettingsCount: seerRepos.filter(r => r.settings !== null).length,
       projectsWithReposCount: autofixSettings?.filter(s => s.reposCount > 0).length,
       projectsWithAutomationCount: autofixSettings?.filter(
         s => s.autofixAutomationTuning !== 'off'
+      ).length,
+      projectsWithCreatePrCount: autofixSettings?.filter(
+        s => s.automationHandoff?.auto_create_pr
       ).length,
       totalProjects: autofixSettings?.length,
       reposWithCodeReviewCount: seerRepos.filter(r => r.settings?.enabledCodeReview)
@@ -80,6 +103,7 @@ export function useSeerOverviewData() {
 
   return {
     stats,
-    isLoading: isIntegrationsPending || isReposPending || isFetchingAutofix,
+    isLoading:
+      isIntegrationsPending || isReposPending || isFetchingAutofix || autofixHasNextPage,
   };
 }
