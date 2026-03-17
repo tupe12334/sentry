@@ -1,18 +1,24 @@
+import {css} from '@emotion/react';
 import styled from '@emotion/styled';
 
 import {Alert} from '@sentry/scraps/alert';
-import {LinkButton} from '@sentry/scraps/button';
+import {Button} from '@sentry/scraps/button';
 import {Flex, Grid} from '@sentry/scraps/layout';
 import {Link} from '@sentry/scraps/link';
-import {Heading, Text} from '@sentry/scraps/text';
+import {Heading} from '@sentry/scraps/text';
 
-import {IconSettings} from 'sentry/icons';
+import {openModal} from 'sentry/actionCreators/modal';
+import {ScmRepoTreeModal} from 'sentry/components/repositories/scmRepoTreeModal';
+import {IconAdd, IconOpen} from 'sentry/icons';
 import {t, tct, tn} from 'sentry/locale';
 import {useOrganization} from 'sentry/utils/useOrganization';
+import {StatRow} from 'sentry/views/settings/seer/overview/statRow';
 import {useSeerOverviewData} from 'sentry/views/settings/seer/overview/useSeerOverviewData';
 
 function formatStatValue(value: number, outOf: number | undefined, isLoading: boolean) {
-  if (isLoading) return '\u2014';
+  if (isLoading) {
+    return '\u2014';
+  }
   return outOf === undefined ? value : `${value}\u2009/\u2009${outOf}`;
 }
 
@@ -24,12 +30,8 @@ interface Props {
 export function SeerOverview({stats, isLoading}: Props) {
   const organization = useOrganization();
 
-  const scmSettingsUrl = `/settings/${organization.slug}/integrations/?category=source+code+management`;
-  const seerReposUrl = `/settings/${organization.slug}/seer/repos/`;
-  const seerProjectsUrl = `/settings/${organization.slug}/seer/projects/`;
-
-  const projectsWithAutomationButNoRepos =
-    (stats.projectsWithAutomationCount ?? 0) - (stats.projectsWithReposCount ?? 0);
+  // const projectsWithAutomationButNoRepos =
+  //   (stats.projectsWithAutomationCount ?? 0) - (stats.projectsWithReposCount ?? 0);
 
   return (
     <Grid columns="minmax(max-content, 200px) max-content 1fr" gap="xl lg">
@@ -48,56 +50,87 @@ export function SeerOverview({stats, isLoading}: Props) {
           <Heading as="h2" size="sm" density="compressed">
             {t('Source Code Management')}
           </Heading>
-          <Flex gap="sm" align="center">
-            <LinkButton to={seerReposUrl} size="xs" icon={<IconSettings size="xs" />}>
-              {t('Seer-enabled Providers')}
-            </LinkButton>
-            <Text size="sm">
-              <Link to={scmSettingsUrl}>{t('All Providers')}</Link>
-            </Text>
-          </Flex>
+          {!isLoading && stats.seerIntegrationCount > 0 && stats.seerRepoCount > 0 ? (
+            <Link to={`/settings/${organization.slug}/seer/scm/`}>
+              <Flex align="center" gap="xs">
+                {t('Fine tune Providers and Repos')} <IconOpen size="xs" />
+              </Flex>
+            </Link>
+          ) : null}
         </SectionHeader>
 
-        <Text size="xl" bold align="right">
-          {formatStatValue(stats.seerIntegrationCount, undefined, isLoading)}
-        </Text>
-        <Text size="sm" variant="muted">
-          {tn(
-            'Seer integration',
-            'Seer-supported integrations installed',
+        <StatRow
+          value={formatStatValue(stats.seerIntegrationCount, undefined, isLoading)}
+          label={tn(
+            'Seer-supported integration',
+            'Seer-supported integrations',
             stats.seerIntegrationCount
           )}
-        </Text>
-        <div />
+        >
+          {!isLoading && stats.seerIntegrationCount === 0 ? (
+            <Button
+              priority="primary"
+              size="sm"
+              icon={<IconAdd />}
+              onClick={() => {
+                openModal(
+                  deps => <ScmRepoTreeModal {...deps} title={t('Install Integration')} />,
+                  {
+                    modalCss: css`
+                      width: 700px;
+                    `,
+                    onClose: () => {
+                      // TODO: invalidate queries to refresh the page
+                      // queryClient.invalidateQueries({queryKey: queryOptions.queryKey});
+                    },
+                  }
+                );
+              }}
+            >
+              {t('Install Integration')}
+            </Button>
+          ) : null}
+        </StatRow>
 
-        <Text size="xl" bold align="right">
-          {formatStatValue(stats.seerRepoCount, stats.totalRepoCount, isLoading)}
-        </Text>
-        <Text size="sm" variant="muted">
-          {tn('Repo supported by Seer', 'Repos supported by Seer', stats.seerRepoCount)}
-        </Text>
-        <div />
-
-        {!isLoading && stats.seerIntegrationCount === 0 && (
-          <FullSpan>
-            <Alert variant="danger" showIcon>
-              {tct(
-                'No SCM integrations are installed. Seer requires a source code integration to analyze issues and review code. [link:Install an integration] to get started.',
-                {link: <Link to={scmSettingsUrl} />}
-              )}
-            </Alert>
-          </FullSpan>
-        )}
-        {!isLoading && stats.seerIntegrationCount > 0 && stats.seerRepoCount === 0 && (
-          <FullSpan>
-            <Alert variant="danger" showIcon>
-              {tct(
-                'No repositories are connected. Seer needs access to your repositories to provide root cause analysis and code review. [link:Connect your repos] to enable Seer.',
-                {link: <Link to={scmSettingsUrl} />}
-              )}
-            </Alert>
-          </FullSpan>
-        )}
+        <StatRow
+          value={formatStatValue(stats.seerRepoCount, stats.totalRepoCount, isLoading)}
+          label={tn('Repository', 'Repositories', stats.seerRepoCount)}
+        >
+          {!isLoading && stats.seerIntegrationCount > 0 && stats.seerRepoCount === 0 ? (
+            <Flex align="center" gap="lg">
+              <Button
+                priority="primary"
+                size="sm"
+                icon={<IconAdd />}
+                onClick={() => {
+                  // TODO
+                }}
+              >
+                {t('Add all repos')}
+              </Button>
+              <Link
+                to="#"
+                onClick={e => {
+                  e.preventDefault();
+                  openModal(
+                    deps => <ScmRepoTreeModal {...deps} title={t('Add Repository')} />,
+                    {
+                      modalCss: css`
+                        width: 700px;
+                      `,
+                      onClose: () => {
+                        // TODO: invalidate queries to refresh the page
+                        // queryClient.invalidateQueries({queryKey: queryOptions.queryKey});
+                      },
+                    }
+                  );
+                }}
+              >
+                {t('Fine tune')}
+              </Link>
+            </Flex>
+          ) : null}
+        </StatRow>
       </Section>
 
       {/* ── Autofix ── */}
@@ -115,63 +148,71 @@ export function SeerOverview({stats, isLoading}: Props) {
           <Heading as="h2" size="sm" density="compressed">
             {t('Autofix')}
           </Heading>
-          <LinkButton to={seerProjectsUrl} size="xs" icon={<IconSettings size="xs" />}>
-            {t('Configure Autofix')}
-          </LinkButton>
+          {!isLoading && (stats.projectsWithReposCount ?? 0) > 0 ? (
+            <Link to={`/settings/${organization.slug}/seer/repos/`}>
+              <Flex align="center" gap="xs">
+                {t('Fine tune Projects')} <IconOpen size="xs" />
+              </Flex>
+            </Link>
+          ) : null}
         </SectionHeader>
 
-        <Text size="xl" bold align="right">
-          {formatStatValue(
+        <StatRow
+          value={formatStatValue(
             stats.projectsWithReposCount ?? 0,
             stats.totalProjects,
             isLoading
           )}
-        </Text>
-        <Text size="sm" variant="muted">
-          {t('Projects with repos')}
-        </Text>
-        <div />
+          label={t('Projects with repos')}
+        >
+          {null}
+        </StatRow>
 
-        <Text size="xl" bold align="right">
-          {formatStatValue(
+        <StatRow
+          value={formatStatValue(
             stats.projectsWithAutomationCount ?? 0,
             stats.projectsWithReposCount ?? 0,
             isLoading
           )}
-        </Text>
-        <Text size="sm" variant="muted">
-          {t('Projects with Autofix Handoff enabled')}
-        </Text>
-        <div>
-          {!isLoading && projectsWithAutomationButNoRepos > 0 && (
-            <Alert variant="warning" showIcon>
-              {tct(
-                '[count] [projects] Handoff enabled but no connected repositories. [link:Configure project repos] to fix this.',
-                {
-                  count: projectsWithAutomationButNoRepos,
-                  projects: tn(
-                    'project has',
-                    'projects have',
-                    projectsWithAutomationButNoRepos
-                  ),
-                  link: <Link to={seerProjectsUrl} />,
-                }
-              )}
-            </Alert>
-          )}
-        </div>
+          label={t('Projects with Autofix Handoff enabled')}
+        >
+          {!isLoading &&
+          stats.projectsWithReposCount &&
+          stats.projectsWithReposCount !== stats.totalProjects ? (
+            <Button
+              size="xs"
+              icon={<IconAdd />}
+              onClick={() => {
+                // TODO
+              }}
+            >
+              {t('Handoff all to Seer')}
+            </Button>
+          ) : null}
+        </StatRow>
 
-        <Text size="xl" bold align="right">
-          {formatStatValue(
+        <StatRow
+          value={formatStatValue(
             stats.projectsWithCreatePrCount ?? 0,
             stats.projectsWithReposCount ?? 0,
             isLoading
           )}
-        </Text>
-        <Text size="sm" variant="muted">
-          {t('Projects with PR auto creation enabled')}
-        </Text>
-        <div />
+          label={t('Projects with PR auto creation enabled')}
+        >
+          {!isLoading &&
+          stats.projectsWithReposCount &&
+          stats.projectsWithReposCount !== stats.totalProjects ? (
+            <Button
+              size="xs"
+              icon={<IconAdd />}
+              onClick={() => {
+                // TODO
+              }}
+            >
+              {t('Enable Auto Create PRs')}
+            </Button>
+          ) : null}
+        </StatRow>
       </Section>
 
       {/* ── Code Review ── */}
@@ -189,22 +230,37 @@ export function SeerOverview({stats, isLoading}: Props) {
           <Heading as="h2" size="sm" density="compressed">
             {t('Code Review')}
           </Heading>
-          <LinkButton to={seerReposUrl} size="xs" icon={<IconSettings size="xs" />}>
-            {t('Configure Code Review')}
-          </LinkButton>
+          {!isLoading && stats.seerRepoCount > 0 ? (
+            <Link to={`/settings/${organization.slug}/seer/code-review/`}>
+              <Flex align="center" gap="xs">
+                {t('Fine tune Code Review')} <IconOpen size="xs" />
+              </Flex>
+            </Link>
+          ) : null}
         </SectionHeader>
 
-        <Text size="xl" bold align="right">
-          {formatStatValue(
+        <StatRow
+          value={formatStatValue(
             stats.reposWithCodeReviewCount,
             stats.seerRepoCount,
             isLoading
           )}
-        </Text>
-        <Text size="sm" variant="muted">
-          {tn('Repo enabled', 'Repos enabled', stats.reposWithCodeReviewCount)}
-        </Text>
-        <div />
+          label={tn('Repo enabled', 'Repos enabled', stats.reposWithCodeReviewCount)}
+        >
+          {!isLoading &&
+          stats.seerRepoCount &&
+          stats.reposWithCodeReviewCount !== stats.seerRepoCount ? (
+            <Button
+              size="xs"
+              icon={<IconAdd />}
+              onClick={() => {
+                // TODO
+              }}
+            >
+              {t('Enable Code Review')}
+            </Button>
+          ) : null}
+        </StatRow>
       </Section>
     </Grid>
   );

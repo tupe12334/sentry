@@ -19,7 +19,11 @@ export default Storybook.story('SeerOverview', story => {
     <SeerOverview stats={baseStats} isLoading={false} />
   ));
 
-  story('Alert: no SCM integrations installed', () => (
+  story('Loading state (no alerts rendered)', () => (
+    <SeerOverview stats={baseStats} isLoading />
+  ));
+
+  story('SCM: No SCM integrations installed', () => (
     <SeerOverview
       stats={{
         ...baseStats,
@@ -37,7 +41,7 @@ export default Storybook.story('SeerOverview', story => {
     />
   ));
 
-  story('Alert: integrations installed but no repos connected', () => (
+  story('SCM: Integrations installed but no repos connected', () => (
     <SeerOverview
       stats={{
         ...baseStats,
@@ -53,7 +57,7 @@ export default Storybook.story('SeerOverview', story => {
     />
   ));
 
-  story('Alert: projects with Autofix Handoff enabled but no repos', () => (
+  story('Autofix: projects with Autofix Handoff enabled but no repos', () => (
     <SeerOverview
       stats={{
         ...baseStats,
@@ -62,9 +66,5 @@ export default Storybook.story('SeerOverview', story => {
       }}
       isLoading={false}
     />
-  ));
-
-  story('Loading state (no alerts rendered)', () => (
-    <SeerOverview stats={baseStats} isLoading />
   ));
 });
