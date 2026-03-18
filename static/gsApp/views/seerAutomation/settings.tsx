@@ -1,5 +1,5 @@
 import {Alert} from '@sentry/scraps/alert';
-import {Flex, Stack} from '@sentry/scraps/layout';
+import {Flex, Grid, Stack} from '@sentry/scraps/layout';
 import {ExternalLink, Link} from '@sentry/scraps/link';
 
 import Form from 'sentry/components/forms/form';
@@ -11,7 +11,11 @@ import {DEFAULT_CODE_REVIEW_TRIGGERS} from 'sentry/types/integrations';
 import type {Organization} from 'sentry/types/organization';
 import {useOrganization} from 'sentry/utils/useOrganization';
 import {SettingsPageHeader} from 'sentry/views/settings/components/settingsPageHeader';
-import {SeerOverview} from 'sentry/views/settings/seer/overview/seerOverview';
+import {
+  AutofixOverviewSection,
+  CodeReviewOverviewSection,
+  SCMOverviewSection,
+} from 'sentry/views/settings/seer/overview/seerOverview';
 import {useSeerOverviewData} from 'sentry/views/settings/seer/overview/useSeerOverviewData';
 
 import {SeerSettingsPageContent} from 'getsentry/views/seerAutomation/components/seerSettingsPageContent';
@@ -44,7 +48,11 @@ export function SeerAutomationSettings() {
         )}
       />
       <SeerSettingsPageContent>
-        <SeerOverview stats={stats} isLoading={isLoading} />
+        <Grid columns="minmax(max-content, 140px) max-content 1fr" gap="xl">
+          <SCMOverviewSection stats={stats} isLoading={isLoading} />
+          <AutofixOverviewSection stats={stats} isLoading={isLoading} />
+          <CodeReviewOverviewSection stats={stats} isLoading={isLoading} />
+        </Grid>
         <Form
           saveOnBlur
           apiMethod="PUT"

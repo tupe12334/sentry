@@ -1,9 +1,10 @@
+import {useEffect} from 'react';
 import type {QueryFunctionContext} from '@tanstack/react-query';
 
 import {parseQueryKey} from 'sentry/utils/api/apiQueryKey';
 import type {ApiQueryKey, InfiniteApiQueryKey} from 'sentry/utils/api/apiQueryKey';
 import type {ParsedHeader} from 'sentry/utils/parseLinkHeader';
-import {QUERY_API_CLIENT} from 'sentry/utils/queryClient';
+import {QUERY_API_CLIENT, type UseInfiniteQueryResult} from 'sentry/utils/queryClient';
 
 export type ApiResponse<TResponseData = unknown> = {
   headers: {
@@ -67,4 +68,17 @@ export async function apiFetchInfinite<TQueryFnData = unknown>(
     },
     json: json as TQueryFnData,
   };
+}
+
+export function useFetchAllPages<TQueryFnData = unknown>({
+  result,
+}: {
+  result: UseInfiniteQueryResult<TQueryFnData, Error>;
+}) {
+  const {fetchNextPage, hasNextPage, isError, isFetchingNextPage} = result;
+  useEffect(() => {
+    if (!isError && !isFetchingNextPage && hasNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, fetchNextPage, isError, isFetchingNextPage]);
 }
