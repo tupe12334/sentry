@@ -653,3 +653,45 @@ class SlackIntegrationNotificationPlatformTest(TestCase):
             channel_id=self.channel_id, thread_ts=self.thread_ts
         )
         assert result == []
+
+    @patch("sentry.integrations.slack.sdk_client.SlackSdkClient.assistant_threads_setStatus")
+    def test_set_thread_status_success(self, mock_set_status: MagicMock) -> None:
+        self.installation.set_thread_status(
+            channel_id=self.channel_id,
+            thread_ts=self.thread_ts,
+            status="Thinking...",
+        )
+        mock_set_status.assert_called_once_with(
+            channel_id=self.channel_id,
+            thread_ts=self.thread_ts,
+            status="Thinking...",
+        )
+
+    @patch("sentry.integrations.slack.sdk_client.SlackSdkClient.assistant_threads_setStatus")
+    def test_set_thread_status_error_logs_warning(self, mock_set_status: MagicMock) -> None:
+        mock_set_status.side_effect = SlackApiError("invalid_auth", MagicMock())
+        self.installation.set_thread_status(
+            channel_id=self.channel_id,
+            thread_ts=self.thread_ts,
+            status="Thinking...",
+        )
+
+    @patch("sentry.integrations.slack.sdk_client.SlackSdkClient.assistant_threads_setStatus")
+    def test_clear_thread_status_success(self, mock_set_status: MagicMock) -> None:
+        self.installation.clear_thread_status(
+            channel_id=self.channel_id,
+            thread_ts=self.thread_ts,
+        )
+        mock_set_status.assert_called_once_with(
+            channel_id=self.channel_id,
+            thread_ts=self.thread_ts,
+            status="",
+        )
+
+    @patch("sentry.integrations.slack.sdk_client.SlackSdkClient.assistant_threads_setStatus")
+    def test_clear_thread_status_error_logs_warning(self, mock_set_status: MagicMock) -> None:
+        mock_set_status.side_effect = SlackApiError("invalid_auth", MagicMock())
+        self.installation.clear_thread_status(
+            channel_id=self.channel_id,
+            thread_ts=self.thread_ts,
+        )
