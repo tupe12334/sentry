@@ -296,9 +296,11 @@ class RuleSerializer(Serializer):
             # WorkflowEngineRuleSerializer normalizes integer-valued floats to int when
             # rendering labels. Normalize here so both serializers produce consistent labels.
             normalized_value = normalized_data_condition.get("value")
-            if normalized_data_condition.get(
-                "id"
-            ) == EventFrequencyPercentCondition.id and isinstance(normalized_value, float):
+            if (
+                normalized_data_condition.get("id") == EventFrequencyPercentCondition.id
+                and isinstance(normalized_value, float)
+                and normalized_value.is_integer()
+            ):
                 normalized_data_condition["value"] = int(normalized_value)
             all_conditions.append(
                 dict(
