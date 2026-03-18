@@ -96,17 +96,9 @@ class NotificationService[T: NotificationData]:
             thread: NotificationThread | None = None
             thread_context: ThreadContext | None = None
             if threading_options is not None:
-                threading_lookup = ThreadingLookup(
-                    key_type=threading_options.thread_key.key_type,
-                    key_data=threading_options.thread_key.key_data,
-                    provider_key=target.provider_key,
-                    target_id=target.resource_id,
-                )
-                thread = ThreadingService.resolve(threading_lookup=threading_lookup)
-                thread_context = ThreadContext(
-                    thread_key=threading_options.thread_key,
-                    thread=thread,
-                    reply_broadcast=threading_options.reply_broadcast,
+                thread, thread_context = NotificationService._resolve_and_build_thread_context(
+                    threading_options=threading_options,
+                    target=target,
                 )
 
             # Step 4: Send the notification
@@ -211,6 +203,26 @@ class NotificationService[T: NotificationData]:
         return targets
 
     @staticmethod
+    def _resolve_and_build_thread_context(
+        *,
+        threading_options: ThreadingOptions,
+        target: NotificationTarget,
+    ) -> tuple[NotificationThread | None, ThreadContext]:
+        threading_lookup = ThreadingLookup(
+            key_type=threading_options.thread_key.key_type,
+            key_data=threading_options.thread_key.key_data,
+            provider_key=target.provider_key,
+            target_id=target.resource_id,
+        )
+        thread = ThreadingService.resolve(threading_lookup=threading_lookup)
+        thread_context = ThreadContext(
+            thread_key=threading_options.thread_key,
+            thread=thread,
+            reply_broadcast=threading_options.reply_broadcast,
+        )
+        return thread, thread_context
+
+    @staticmethod
     def _handle_threading_result(
         *,
         threading_options: ThreadingOptions,
@@ -245,6 +257,10 @@ class NotificationService[T: NotificationData]:
                 provider_key=target.provider_key,
                 target_id=target.resource_id,
                 error_details=result.error_details or {},
+            )
+        elif result.status in (SendStatus.HALT, SendStatus.FAILURE) and thread is None:
+            raise NotificationServiceError(
+                "First message send failed, no thread record created"
             )
         else:
             logger.error(
@@ -313,17 +329,9 @@ def notify_target_async(
         thread: NotificationThread | None = None
         thread_context: ThreadContext | None = None
         if options is not None:
-            threading_lookup = ThreadingLookup(
-                key_type=options.thread_key.key_type,
-                key_data=options.thread_key.key_data,
-                provider_key=target.provider_key,
-                target_id=target.resource_id,
-            )
-            thread = ThreadingService.resolve(threading_lookup=threading_lookup)
-            thread_context = ThreadContext(
-                thread_key=options.thread_key,
-                thread=thread,
-                reply_broadcast=options.reply_broadcast,
+            thread, thread_context = NotificationService._resolve_and_build_thread_context(
+                threading_options=options,
+                target=target,
             )
 
         # Step 5: Send the notification
