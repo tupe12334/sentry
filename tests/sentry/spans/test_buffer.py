@@ -1506,13 +1506,15 @@ def _get_schema_examples():
     return examples
 
 
-@pytest.mark.skip(reason="flaky: #111105")
 @pytest.mark.parametrize("example", _get_schema_examples())
-def test_schema_examples(buffer: SpansBuffer, example: dict) -> None:
+def test_schema_examples(buffer: SpansBuffer, example: dict, request: pytest.FixtureRequest) -> None:
     """
     Feed official ingest-spans schema examples through the buffer pipeline
     to verify they are handled without errors.
     """
+    if request.node.callspec.id == "cluster-nochunk-span_with_accepted_outcome":
+        pytest.skip("flaky: #111105")
+
     # Replicate the parsing logic from process_batch() in factory.py
     segment_id = cast(str | None, attribute_value(example, "sentry.segment.id"))
     validate_span_event(cast(SpanEvent, example), segment_id)
