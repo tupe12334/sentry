@@ -69,7 +69,7 @@ class OrganizationEventsOccurrencesDatasetEndpointTest(
         ):
             response = self.do_request(
                 {
-                    "field": ["count()"],
+                    "field": ["count()", "group_id"],
                     "statsPeriod": "1h",
                     "query": f"project:{group.project.slug} group_id:{group.id}",
                     "dataset": "occurrences",
@@ -127,3 +127,101 @@ class OrganizationEventsOccurrencesDatasetEndpointTest(
         meta = response.data["meta"]
         assert meta["fields"]["epm()"] == "rate"
         assert meta["units"]["epm()"] == "1/minute"
+
+    def test_virtual_column_issue(self):
+        # issue:"SLO-SUPPORT-3" AND has:issue AND user.display:Contains1
+        group = self.create_group(project=self.project)
+        occurrences = [
+            self.create_eap_occurrence(
+                group_id=group.id,
+                project=self.project,
+                attributes={"fingerprint": ["g1"]},
+            ),
+        ]
+        self.store_eap_items(occurrences)
+        with self.options(
+            {EAPOccurrencesComparator._callsite_allowlist_option_name(): self.callsite_name}
+        ):
+            response = self.do_request(
+                {
+                    # "query":f"issue:{group.qualified_short_id}",
+                    # todo: Project_name should be output by default: auto_f
+                    "field": ["issue", "group_id", "project", "project.name"],
+                    "statsPeriod": "2h",
+                    "project": [self.project.id],
+                    "dataset": "occurrences",
+                }
+            )
+        assert response.status_code == 200, response.content
+        data = response.data["data"]
+        assert len(data) == 1
+        assert data[0]["issue"] == group.qualified_short_id
+
+    def test_issue_filter(self):
+        # issue:"SLO-SUPPORT-3" AND has:issue AND user.display:Contains1
+        group1 = self.create_group(project=self.project)
+        group2 = self.create_group(project=self.project)
+        occurrences = [
+            self.create_eap_occurrence(
+                group_id=group1.id,
+                project=self.project,
+                attributes={"fingerprint": ["g1"]},
+            ),
+            self.create_eap_occurrence(
+                group_id=group2.id,
+                project=self.project,
+                attributes={"fingerprint": ["g2"]},
+            ),
+        ]
+        self.store_eap_items(occurrences)
+        with self.options(
+            {EAPOccurrencesComparator._callsite_allowlist_option_name(): self.callsite_name}
+        ):
+            response = self.do_request(
+                {
+                    "query": f"issue:{group1.qualified_short_id}",
+                    "field": ["issue", "group_id", "project", "project.name"],
+                    "statsPeriod": "2h",
+                    "project": [self.project.id],
+                    "dataset": "occurrences",
+                }
+            )
+        assert response.status_code == 200, response.content
+        data = response.data["data"]
+        assert len(data) == 1
+        assert data[0]["group_id"] == group1.id
+        # Todo this fails for now.
+        assert data[0]["issue"] == group1.qualified_short_id
+
+    def test_has_filter_on_project(self) -> None:
+        group1 = self.create_group(project=self.project)
+        occurrences = [
+            self.create_eap_occurrence(
+                group_id=group1.id,
+                project=self.project,
+                attributes={"fingerprint": ["g1"]},
+            ),
+            self.create_eap_occurrence(
+                project=self.project,
+                attributes={"fingerprint": ["g2"]},
+            ),
+        ]
+        self.store_eap_items(occurrences)
+        with self.options(
+            {EAPOccurrencesComparator._callsite_allowlist_option_name(): self.callsite_name}
+        ):
+            response = self.do_request(
+                {
+                    "query": "has:issue",
+                    "field": ["issue", "group_id", "project", "project.name"],
+                    "statsPeriod": "2h",
+                    "project": [self.project.id],
+                    "dataset": "occurrences",
+                }
+            )
+        assert response.status_code == 200, response.content
+        data = response.data["data"]
+        assert len(data) == 1
+        assert data[0]["group_id"] == group1.id
+        # Todo this fails for now.
+        assert data[0]["issue"] == group1.qualified_short_id
