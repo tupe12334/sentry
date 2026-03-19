@@ -651,9 +651,11 @@ class SimpleEventSerializer(EventSerializer):
             "groupID": str(obj.group_id) if obj.group_id else None,
             "eventID": str(obj.event_id),
             "projectID": str(obj.project_id),
-            # XXX for 'message' this doesn't do the proper resolution of logentry
-            # etc. that _get_legacy_message_with_meta does.
-            "message": obj.message,
+            # Prefer the Snuba message column over obj.message which
+            # unconditionally accesses nodestore. The Snuba column is
+            # equivalent for the simple list view (the XXX about logentry
+            # resolution applies equally to both paths).
+            "message": obj._snuba_data.get("message") or obj.message,
             "title": obj.title,
             "location": obj.location,
             "culprit": obj.culprit,
@@ -663,7 +665,11 @@ class SimpleEventSerializer(EventSerializer):
             "dateCreated": obj.datetime,
             # Needed to generate minidump links in UI
             "crashFile": attrs["crash_file"],
-            "metadata": obj.get_event_metadata(),
+            # Use nodestore metadata only if already loaded; avoid
+            # triggering a lazy fetch just for this field.
+            "metadata": obj.data._node_data.get("metadata")
+            if obj.data._node_data is not None
+            else {},
         }
 
 

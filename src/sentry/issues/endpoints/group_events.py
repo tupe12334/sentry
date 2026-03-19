@@ -173,6 +173,22 @@ class GroupEventsEndpoint(GroupEndpoint):
                         "group_id": evt["issue.id"],
                         "project_id": evt["project.id"],
                         "timestamp": evt["timestamp"],
+                        # Map Discover column names to the event_name keys
+                        # that Event._get_column_name() expects, so that
+                        # SimpleEventSerializer can read from Snuba instead
+                        # of falling through to nodestore.
+                        "title": evt.get("title"),
+                        "culprit": evt.get("culprit"),
+                        "location": evt.get("location"),
+                        "platform": evt.get("platform"),
+                        "type": evt.get("event.type"),
+                        "tags.key": evt.get("tags.key"),
+                        "tags.value": evt.get("tags.value"),
+                        "user_id": evt.get("user.id"),
+                        "email": evt.get("user.email"),
+                        "username": evt.get("user.username"),
+                        "ip_address": evt.get("user.ip"),
+                        "message": evt.get("message"),
                     },
                 )
                 for evt in data
